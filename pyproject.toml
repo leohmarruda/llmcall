@@ -19,6 +19,9 @@ dev = ["pytest>=7.0", "pytest-mock>=3.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "live: hits real provider APIs (requires .env keys)",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]

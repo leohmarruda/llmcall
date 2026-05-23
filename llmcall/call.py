@@ -257,6 +257,19 @@ def _completion_kwargs(model: str, messages: list[dict], c: CallConstraints) -> 
     return kwargs
 
 
+def _message_content(message) -> str:
+    content = message.content or ""
+    if content.strip():
+        return content
+    reasoning = getattr(message, "reasoning_content", None)
+    if reasoning:
+        return reasoning
+    fields = getattr(message, "provider_specific_fields", None)
+    if isinstance(fields, dict):
+        return fields.get("reasoning_content") or fields.get("reasoning") or ""
+    return ""
+
+
 def _response_from_completion(
     response,
     model: str,
@@ -272,7 +285,7 @@ def _response_from_completion(
     except Exception:
         cost = 0.0
     return LLMResponse(
-        content=response.choices[0].message.content or "",
+        content=_message_content(response.choices[0].message),
         model=model,
         provider=_extract_provider(model),
         input_tokens=input_tokens,

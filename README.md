@@ -9,6 +9,81 @@ with retry, budget guardrails, and output helpers.
 pip install -e ".[dev,pdf]"   # from repo root (includes litellm, tenacity, pytest)
 ```
 
+## Add to a project
+
+### From a local checkout (editable)
+
+Use this while developing llmcall alongside your app:
+
+```bash
+pip install -e /path/to/llmcall
+```
+
+With optional PDF output support:
+
+```bash
+pip install -e "/path/to/llmcall[pdf]"
+```
+
+### `pyproject.toml` (path dependency)
+
+```toml
+[project]
+dependencies = [
+    "llmcall @ file:///C:/Users/you/AI_projects/llmcall",
+]
+```
+
+On Unix, use a `file://` URL with an absolute path (e.g. `file:///home/you/projects/llmcall`).
+
+If llmcall lives next to your project, install from your app root instead:
+
+```bash
+pip install -e ../llmcall
+```
+
+### `requirements.txt`
+
+```text
+-e ../llmcall
+# or with PDF support:
+-e "../llmcall[pdf]"
+```
+
+### From Git (when published)
+
+```bash
+pip install "git+https://github.com/<user>/llmcall.git"
+pip install "git+https://github.com/<user>/llmcall.git#egg=llmcall[pdf]"
+```
+
+Pin a tag or commit for reproducibility:
+
+```bash
+pip install "git+https://github.com/<user>/llmcall.git@v0.1.0"
+```
+
+### Configure API keys
+
+Copy `.env.example` into your project (or set variables in your shell / deployment config):
+
+```bash
+cp /path/to/llmcall/.env.example .env
+```
+
+Required keys depend on the models you use — see [Environment variables](#environment-variables).
+
+### Minimal usage in your code
+
+```python
+import llmcall
+
+result = llmcall.call("openai/gpt-4o", "Hello from my project.")
+if isinstance(result, llmcall.LLMError):
+    raise RuntimeError(f"{result.error_type}: {result.message}")
+print(result.content)
+```
+
 ## Supported providers
 
 | Provider | Model prefix example |
@@ -114,7 +189,23 @@ XAI_API_KEY
 
 ## Tests
 
+Unit tests (mocked, no API keys):
+
 ```bash
 pip install -e ".[dev,pdf]"
-pytest tests/ -v
+pytest tests/ -v -m "not live"
 ```
+
+Live smoke tests — real API calls using keys from `.env`:
+
+```bash
+pip install -e ".[dev,pdf]"
+pytest tests/test_live.py -v -s
+```
+
+Providers without a key in `.env` are skipped. Coverage includes:
+
+- One text call per provider (OpenAI, Anthropic, Gemini, OpenRouter, xAI, Qwen, Kimi)
+- `dry_run`, JSON constraints, `Session`, `acall`, and `save_output` (JSON, Markdown, PDF)
+- Vision: minimal 1×1 PNG image input
+- File attachment: tiny PNG via `InputPart(type="file", ...)`
