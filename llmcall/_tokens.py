@@ -1,4 +1,4 @@
-"""Token and cost helpers matching the public API spec."""
+"""Token and cost estimation wrappers."""
 from __future__ import annotations
 
 from litellm import completion_cost, token_counter

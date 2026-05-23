@@ -94,7 +94,7 @@ print(result.content)
 | OpenRouter | `openrouter/openai/gpt-4o` |
 | xAI | `xai/grok-2` |
 | Qwen | `openrouter/qwen/qwen-2.5-72b-instruct` or shortcut `"qwen"` |
-| Kimi | `openrouter/moonshotai/moonshot-v1-8k` or shortcut `"kimi"` |
+| Kimi | `openrouter/moonshotai/kimi-k2.5` or shortcut `"kimi"` |
 
 ## Usage
 

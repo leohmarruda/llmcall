@@ -17,9 +17,7 @@ import pytest
 
 import llmcall
 from llmcall import CallConstraints, InputPart, Session, acall, save_output
-
-ROOT = Path(__file__).resolve().parents[1]
-ENV_FILE = ROOT / ".env"
+from tests.conftest import ENV_FILE, load_env_file
 
 PROMPT = "Reply with exactly one word: ok"
 
@@ -46,18 +44,6 @@ VISION_MODEL_CASES = [
 ]
 
 PROVIDERS = [pytest.param(*case, id=case[0]) for case in PROVIDER_CASES]
-
-
-def _load_env_file(path: Path) -> None:
-    if not path.is_file():
-        return
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
-            continue
-        key, _, value = line.partition("=")
-        value = value.split("#", 1)[0].strip().strip('"').strip("'")
-        os.environ.setdefault(key.strip(), value)
 
 
 def _has_key(name: str) -> bool:
@@ -96,7 +82,7 @@ def _first_available_vision_model() -> tuple[str, str] | None:
 
 @pytest.fixture(scope="module", autouse=True)
 def _load_dotenv() -> None:
-    _load_env_file(ENV_FILE)
+    load_env_file(ENV_FILE)
 
 
 pytestmark = pytest.mark.live

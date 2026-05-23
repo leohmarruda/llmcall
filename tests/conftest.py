@@ -2,11 +2,26 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from pathlib import Path
 
 import pytest
 
 MODEL = "openai/gpt-4o-mini"
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
+def load_env_file(path: Path) -> None:
+    import os
+
+    if not path.is_file():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, _, value = line.partition("=")
+        value = value.split("#", 1)[0].strip().strip('"').strip("'")
+        os.environ.setdefault(key.strip(), value)
 
 
 @pytest.fixture(autouse=True)

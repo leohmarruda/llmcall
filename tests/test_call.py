@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
+
 import litellm
 import pytest
 
@@ -27,7 +29,7 @@ def test_dry_run_content_is_empty_string():
 
 
 def test_dry_run_estimates_tokens_without_calling_provider(mocker):
-    mocker.patch("llmcall.call.token_counter", return_value=42)
+    mocker.patch("llmcall._completion.token_counter", return_value=42)
     result = call(MODEL, "hello world", dry_run=True)
     assert result.input_tokens == 42
 
@@ -35,8 +37,8 @@ def test_dry_run_estimates_tokens_without_calling_provider(mocker):
 # ── budget guard ─────────────────────────────────────────────────────────────
 
 def test_budget_exceeded_returns_error_before_call(mocker):
-    mocker.patch("llmcall.call.token_counter", return_value=100)
-    mocker.patch("llmcall.call.completion_cost", return_value=1.0)
+    mocker.patch("llmcall._completion.token_counter", return_value=100)
+    mocker.patch("llmcall._completion.completion_cost", return_value=1.0)
     completion = mocker.patch("llmcall.call.litellm.completion")
     result = call(
         MODEL,
@@ -111,8 +113,8 @@ def test_timeout_returns_llmerror(mocker):
 # ── context window ───────────────────────────────────────────────────────────
 
 def test_context_exceeded_blocks_call(mocker):
-    mocker.patch("llmcall.call.get_context_window", return_value=50)
-    mocker.patch("llmcall.call.token_counter", return_value=100)
+    mocker.patch("llmcall._messages.get_context_window", return_value=50)
+    mocker.patch("llmcall._messages.token_counter", return_value=100)
     completion = mocker.patch("llmcall.call.litellm.completion")
     result = call(MODEL, "x" * 500)
     completion.assert_not_called()
@@ -159,7 +161,7 @@ def test_unknown_model_string_raises_valueerror():
 def test_json_mode_invalid_json_returns_content_not_error(mocker):
     response = make_completion_response("not valid json {{{")
     mocker.patch("llmcall.call.litellm.completion", return_value=response)
-    mocker.patch("llmcall.call.completion_cost", return_value=0.01)
+    mocker.patch("llmcall._completion.completion_cost", return_value=0.01)
     result = call(
         MODEL,
         "return json",
@@ -172,7 +174,7 @@ def test_json_mode_invalid_json_returns_content_not_error(mocker):
 # ── response shape ───────────────────────────────────────────────────────────
 
 def test_successful_response_has_required_fields(mock_completion, mocker):
-    mocker.patch("llmcall.call.completion_cost", return_value=0.05)
+    mocker.patch("llmcall._completion.completion_cost", return_value=0.05)
     result = call(MODEL, "hi")
     assert isinstance(result, LLMResponse)
     for field in (
@@ -187,27 +189,50 @@ def test_request_id_is_unique_per_call(mocker):
         "llmcall.call.litellm.completion",
         return_value=make_completion_response("ok"),
     )
-    mocker.patch("llmcall.call.completion_cost", return_value=0.01)
+    mocker.patch("llmcall._completion.completion_cost", return_value=0.01)
     r1 = call(MODEL, "a")
     r2 = call(MODEL, "b")
     assert r1.request_id != r2.request_id
 
 
 def test_estimated_cost_usd_is_positive(mock_completion, mocker):
-    mocker.patch("llmcall.call.completion_cost", return_value=0.05)
+    mocker.patch("llmcall._completion.completion_cost", return_value=0.05)
     result = call(MODEL, "hi")
     assert result.estimated_cost_usd > 0
+
+
+def test_reasoning_content_used_when_content_empty(mocker):
+    usage = SimpleNamespace(prompt_tokens=10, completion_tokens=5)
+    message = SimpleNamespace(content=None, reasoning_content="ok")
+    choice = SimpleNamespace(message=message)
+    response = SimpleNamespace(usage=usage, choices=[choice])
+    response.model_dump = lambda: {}
+    mocker.patch("llmcall.call.litellm.completion", return_value=response)
+    mocker.patch("llmcall._completion.completion_cost", return_value=0.01)
+    result = call(MODEL, "hi")
+    assert isinstance(result, LLMResponse)
+    assert result.content == "ok"
+
+
+def test_openai_gpt4o_mini_supports_vision_input(mocker):
+    mocker.patch("llmcall.call.litellm.completion", return_value=make_completion_response("red"))
+    mocker.patch("llmcall._completion.completion_cost", return_value=0.01)
+    result = call(
+        MODEL,
+        [InputPart(type="image", content="abc", mime_type="image/png")],
+    )
+    assert isinstance(result, LLMResponse)
 
 
 # ── utilities ────────────────────────────────────────────────────────────────
 
 def test_estimate_cost_wrapper(mocker):
-    mocker.patch("llmcall._utils.completion_cost", return_value=0.123)
+    mocker.patch("llmcall._tokens.completion_cost", return_value=0.123)
     assert estimate_cost(MODEL, 100, 50) == 0.123
 
 
 def test_count_tokens_wrapper(mocker):
-    mocker.patch("llmcall._utils.token_counter", return_value=17)
+    mocker.patch("llmcall._tokens.token_counter", return_value=17)
     assert count_tokens(MODEL, "hello") == 17
 
 
@@ -225,7 +250,7 @@ def test_acall_retries_on_rate_limit(mocker):
 
 
 def test_acall_success(mock_acompletion, mocker):
-    mocker.patch("llmcall.call.completion_cost", return_value=0.02)
+    mocker.patch("llmcall._completion.completion_cost", return_value=0.02)
     result = asyncio.run(acall(MODEL, "hi"))
     assert isinstance(result, LLMResponse)
     assert result.content == "async reply"

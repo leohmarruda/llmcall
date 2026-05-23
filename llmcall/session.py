@@ -5,7 +5,6 @@ Caller still owns when to reset.
 """
 from __future__ import annotations
 from copy import deepcopy
-from typing import Union
 
 from .models import CallConstraints, InputPart, Message, LLMResponse, LLMError
 from .call import call as _call, acall as _acall
@@ -30,7 +29,7 @@ class Session:
         self,
         input: str | list[InputPart],
         dry_run: bool = False,
-    ) -> Union[LLMResponse, LLMError]:
+    ) -> LLMResponse | LLMError:
         result = _call(
             model=self._model,
             input=input,
@@ -46,7 +45,7 @@ class Session:
         self,
         input: str | list[InputPart],
         dry_run: bool = False,
-    ) -> Union[LLMResponse, LLMError]:
+    ) -> LLMResponse | LLMError:
         result = await _acall(
             model=self._model,
             input=input,
@@ -77,7 +76,7 @@ class Session:
     def _update_state(
         self,
         input: str | list[InputPart],
-        result: Union[LLMResponse, LLMError],
+        result: LLMResponse | LLMError,
     ) -> None:
         if isinstance(result, LLMError):
             return  # errors do not modify history or cost
