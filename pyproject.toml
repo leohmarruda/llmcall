@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llmcall"
+version = "0.1.0"
+description = "Thin, typed wrapper over LiteLLM for unified multi-provider LLM calls"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "litellm>=1.40,<2",
+    "tenacity>=8.0",
+]
+
+[project.optional-dependencies]
+pdf = ["fpdf2>=2.7"]
+dev = ["pytest>=7.0", "pytest-mock>=3.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["llmcall*"]
