@@ -15,6 +15,8 @@ from .models import (
     ModelInfo,
 )
 from ._tokens import count_tokens, estimate_cost
+from .wire import (PreparedRequest, ParsedResponse, WireParams, build_calls, build_request,
+                   parse_response, plan_route)
 
 __version__ = "0.1.0"
 __all__ = [
@@ -25,4 +27,6 @@ __all__ = [
     "count_tokens", "estimate_cost",
     "CallConstraints", "InputPart", "Message",
     "LLMResponse", "LLMError", "ModelInfo",
+    "PreparedRequest", "ParsedResponse", "WireParams",
+    "build_calls", "build_request", "parse_response", "plan_route",
 ]
