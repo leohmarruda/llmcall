@@ -262,3 +262,17 @@ def test_error_message_shapes():
 def test_unparsable_success_body_is_an_empty_response_not_a_crash():
     parsed = parse_response("openai", 200, "not json")
     assert not parsed.ok and "empty response" in parsed.message
+
+
+def test_deepseek_routes_directly_and_builds_an_openai_style_request():
+    plan = plan_route("deepseek/deepseek-v4-flash", ["deepseek", "openrouter"])
+    assert plan.ok and plan.primary.provider == "deepseek"
+    assert plan.primary.native_model == "deepseek-v4-flash"
+    assert plan.fallback is not None and plan.fallback.provider == "openrouter"
+    from llmcall.wire import WireParams, build_calls, parse_response
+
+    request = build_calls("deepseek/deepseek-v4-flash", ["deepseek"], [{"role": "user", "content": "hi"}], WireParams())
+    assert request.url == "https://api.deepseek.com/chat/completions"
+    assert request.auth.header == "Authorization" and request.auth.prefix == "Bearer "
+    body = {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 1, "completion_tokens": 2}}
+    assert parse_response("deepseek", 200, body).output == "ok"

@@ -10,7 +10,7 @@ here: route choice, parameter rules, headers, body layout, token fields, error c
   build_calls(model_id, configured, ...)  a PreparedRequest with fallback rules
   parse_response(provider, status, body)  text, tokens, error class from the raw answer
 
-Supported: openai, anthropic, gemini, openrouter. Model ids are OpenRouter catalog ids
+Supported: openai, anthropic, gemini, deepseek, openrouter. Model ids are OpenRouter catalog ids
 ("vendor/model"); direct providers use their own names, mapped conservatively.
 """
 from __future__ import annotations
@@ -21,15 +21,16 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, Field
 
-Provider = Literal["openai", "anthropic", "gemini", "openrouter"]
+Provider = Literal["openai", "anthropic", "gemini", "deepseek", "openrouter"]
 ErrorType = Literal["auth", "rate_limit", "timeout", "provider"]
 
-PROVIDERS: tuple[Provider, ...] = ("openai", "anthropic", "gemini", "openrouter")
+PROVIDERS: tuple[Provider, ...] = ("openai", "anthropic", "gemini", "deepseek", "openrouter")
 
 PROVIDER_LABELS: dict[str, str] = {
     "openai": "OpenAI",
     "anthropic": "Anthropic",
     "gemini": "Google Gemini",
+    "deepseek": "DeepSeek",
     "openrouter": "OpenRouter",
 }
 
@@ -66,6 +67,8 @@ def direct_route(model_id: str) -> Route | None:
         return Route(provider="openai", native_model=name)
     if vendor == "google":
         return Route(provider="gemini", native_model=name) if name.startswith("gemini-") else None
+    if vendor == "deepseek":
+        return Route(provider="deepseek", native_model=name) if name.startswith("deepseek-") else None
     if vendor == "anthropic":
         if not name.startswith("claude-"):
             return None
@@ -161,6 +164,22 @@ def build_request(
         return PreparedRequest(
             provider="openai",
             url="https://api.openai.com/v1/chat/completions",
+            auth=Auth(header="Authorization", prefix="Bearer "),
+            body=body,
+        )
+
+    if route.provider == "deepseek":
+        body = {
+            "model": model,
+            "messages": messages,
+            "max_tokens": params.max_tokens,
+            "temperature": params.temperature,
+        }
+        if params.response_format == "json":
+            body["response_format"] = {"type": "json_object"}
+        return PreparedRequest(
+            provider="deepseek",
+            url="https://api.deepseek.com/chat/completions",
             auth=Auth(header="Authorization", prefix="Bearer "),
             body=body,
         )
@@ -353,6 +372,7 @@ def _gemini(body: dict) -> ParsedResponse:
 
 _PARSERS = {
     "openai": _chat_completions,
+    "deepseek": _chat_completions,
     "openrouter": _chat_completions,
     "anthropic": _anthropic,
     "gemini": _gemini,
