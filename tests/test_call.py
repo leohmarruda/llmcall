@@ -254,3 +254,30 @@ def test_acall_success(mock_acompletion, mocker):
     result = asyncio.run(acall(MODEL, "hi"))
     assert isinstance(result, LLMResponse)
     assert result.content == "async reply"
+
+
+# ── reasoning / extra params ─────────────────────────────────────────────────
+
+def test_reasoning_effort_and_extra_params_forwarded_to_litellm(mocker):
+    completion = mocker.patch(
+        "llmcall.call.litellm.completion", return_value=make_completion_response("ok")
+    )
+    call(
+        MODEL,
+        "hi",
+        constraints=CallConstraints(
+            reasoning_effort="minimal", extra_params={"thinking": {"type": "disabled"}}
+        ),
+    )
+    kwargs = completion.call_args.kwargs
+    assert kwargs["reasoning_effort"] == "minimal"
+    assert kwargs["thinking"] == {"type": "disabled"}
+
+
+def test_reasoning_options_absent_by_default(mocker):
+    completion = mocker.patch(
+        "llmcall.call.litellm.completion", return_value=make_completion_response("ok")
+    )
+    call(MODEL, "hi")
+    kwargs = completion.call_args.kwargs
+    assert "reasoning_effort" not in kwargs and "thinking" not in kwargs

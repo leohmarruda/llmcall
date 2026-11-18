@@ -80,6 +80,10 @@ def completion_kwargs(model: str, messages: list[dict], constraints: CallConstra
         kwargs["temperature"] = constraints.temperature
     if constraints.response_format == "json":
         kwargs["response_format"] = {"type": "json_object"}
+    if constraints.reasoning_effort is not None:
+        kwargs["reasoning_effort"] = constraints.reasoning_effort
+    if constraints.extra_params:
+        kwargs.update(constraints.extra_params)
     return kwargs
 
 

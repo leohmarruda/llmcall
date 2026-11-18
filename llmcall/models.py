@@ -15,6 +15,11 @@ class CallConstraints(BaseModel):
     max_cost_usd: float | None = None     # pre-call guard; LLMError if estimate exceeds
     temperature: float | None = None
     response_format: Literal["text", "json"] = "text"
+    # Forwarded to LiteLLM as `reasoning_effort` when set; None leaves the provider default.
+    reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = None
+    # Extra provider-specific kwargs forwarded verbatim to LiteLLM (e.g. {"thinking": {...}}).
+    # Applied last, so they override the fields above.
+    extra_params: dict | None = None
 
 
 class InputPart(BaseModel):
